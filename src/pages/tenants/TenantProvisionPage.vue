@@ -18,6 +18,12 @@
         <strong>convertido</strong> e passa a apontar para o Tenant.
       </q-banner>
 
+      <q-banner v-if="lead?.existing_tenant" class="customer-banner q-mb-md" rounded data-testid="provision-existing-tenant">
+        <template #avatar><q-icon name="sym_o_domain" /></template>
+        Este CNPJ já é da empresa <strong>{{ lead.existing_tenant.name }}</strong> ({{ lead.existing_tenant.slug }}).
+        A criação será recusada: uma empresa por CNPJ.
+      </q-banner>
+
       <AppCard>
         <div class="row q-col-gutter-md">
           <div class="col-12 col-sm-8">
@@ -27,6 +33,18 @@
             <q-input v-model="form.slug" outlined label="Subdomínio" :rules="[req]" hint="ex.: alfa">
               <template #append><span class="slug-suffix">.conectaceramica.com.br</span></template>
             </q-input>
+          </div>
+
+          <div class="col-12">
+            <q-input
+              v-model="form.document"
+              outlined
+              label="CNPJ (opcional)"
+              data-testid="provision-cnpj"
+              maxlength="18"
+              hint="Uma empresa por CNPJ. Aceita o CNPJ alfanumérico."
+              @blur="form.document = fmtDocument(form.document)"
+            />
           </div>
 
           <div class="col-12 col-sm-6">
@@ -113,10 +131,14 @@ import { leadsService } from '@/services/leads';
 import type { PlatformLead, ProvisionResult } from '@/types/admin';
 import { runBadge } from '@/utils/adminStatus';
 import { useNotify } from '@/composables/useNotify';
+import { useFormat } from '@/composables/useFormat';
 import { useRoute } from 'vue-router';
 
 const route = useRoute();
 const notify = useNotify();
+const fmt = useFormat();
+/** Máscara no campo; vazio fica vazio (o `document()` de exibição devolveria "—"). */
+const fmtDocument = (v: string) => (v.trim() ? fmt.document(v) : '');
 
 const req = (v: string) => !!v || 'Campo obrigatório';
 
@@ -127,6 +149,7 @@ const form = reactive({
   admin_email: '',
   plan_slug: null as string | null,
   admin_password: '',
+  document: '',
 });
 
 const planOptions = ref<{ label: string; value: string }[]>([]);
@@ -166,6 +189,7 @@ async function submit() {
       admin_email: form.admin_email,
       ...(form.plan_slug ? { plan_slug: form.plan_slug } : {}),
       ...(form.admin_password ? { admin_password: form.admin_password } : {}),
+      ...(form.document ? { document: form.document } : {}),
       ...(leadId ? { platform_lead_id: leadId } : {}),
     });
     result.value = res;
@@ -216,6 +240,7 @@ function resetForm() {
   form.admin_email = '';
   form.plan_slug = null;
   form.admin_password = '';
+  form.document = '';
   result.value = null;
   doneTenantId.value = null;
   phase.value = 'form';
@@ -237,6 +262,7 @@ onMounted(async () => {
       form.admin_name = l.name;
       form.admin_email = l.email;
       if (l.plan_slug) form.plan_slug = l.plan_slug;
+      if (l.cnpj) form.document = fmtDocument(l.cnpj);
       suggestSlug();
     } catch (e) {
       notify.error(e, 'Não foi possível carregar o lead.');
@@ -251,6 +277,7 @@ onUnmounted(() => {
 
 <style scoped>
 .promo-banner { background: var(--brand-050); color: var(--ink); }
+.customer-banner { background: var(--tone-amber-bg); color: var(--tone-amber-fg); }
 .cred-banner { background: var(--surface-2); border: 1px solid var(--border); }
 .cred-line { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .cred-line span { width: 54px; color: var(--ink-2); }

@@ -14,7 +14,7 @@
             outlined
             dense
             debounce="350"
-            placeholder="Buscar por nome, empresa ou e-mail…"
+            placeholder="Buscar por nome, empresa, e-mail ou CNPJ…"
             clearable
             @update:model-value="reload"
           >
@@ -51,7 +51,27 @@
           <q-td :props="props">
             <div class="lead-name">{{ props.row.name }}</div>
             <div class="lead-sub">{{ props.row.company || props.row.email }}</div>
+            <div v-if="props.row.existing_tenant || props.row.previous_requests_count" class="lead-flags">
+              <AppStatus
+                v-if="props.row.existing_tenant"
+                data-testid="lead-flag-customer"
+                tone="green"
+                hide-dot
+                :label="`Já é cliente · ${props.row.existing_tenant.slug}`"
+              />
+              <AppStatus
+                v-if="props.row.previous_requests_count"
+                data-testid="lead-flag-repeated"
+                tone="amber"
+                hide-dot
+                label="Pedido repetido"
+              />
+            </div>
           </q-td>
+        </template>
+
+        <template #body-cell-cnpj="props">
+          <q-td :props="props" class="lead-cnpj">{{ fmt.document(props.row.cnpj) }}</q-td>
         </template>
 
         <template #body-cell-status="props">
@@ -65,7 +85,7 @@
         </template>
 
         <template #body-cell-source="props">
-          <q-td :props="props">{{ props.row.source ?? '—' }}</q-td>
+          <q-td :props="props">{{ leadSourceLabel(props.row.source) }}</q-td>
         </template>
 
         <template #body-cell-created_at="props">
@@ -82,22 +102,24 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import type { QTableColumn } from 'quasar';
 import { AppPage, AppPageTitle, AppCard, AppStatus, AppEmptyState } from '@/design-system';
 import { leadsService } from '@/services/leads';
 import type { PlatformLead } from '@/types/admin';
-import { leadBadge } from '@/utils/adminStatus';
+import { leadBadge, leadSourceLabel } from '@/utils/adminStatus';
 import { useFormat } from '@/composables/useFormat';
 import { useNotify } from '@/composables/useNotify';
 
 const router = useRouter();
+const route = useRoute();
 const fmt = useFormat();
 const notify = useNotify();
 
 const rows = ref<PlatformLead[]>([]);
 const loading = ref(false);
-const search = ref('');
+// "Ver pedidos" do detalhe abre a lista já filtrada pelo CNPJ (CON-19).
+const search = ref(typeof route.query.search === 'string' ? route.query.search : '');
 const statusFilter = ref<string | null>(null);
 const pagination = ref({ page: 1, rowsPerPage: 0, rowsNumber: 0 });
 
@@ -111,6 +133,7 @@ const statusOptions = [
 
 const columns: QTableColumn[] = [
   { name: 'name', label: 'Lead', field: 'name', align: 'left' },
+  { name: 'cnpj', label: 'CNPJ', field: 'cnpj', align: 'left' },
   { name: 'segment', label: 'Segmento', field: 'segment', align: 'left' },
   { name: 'status', label: 'Status', field: 'status', align: 'left' },
   { name: 'source', label: 'Origem', field: 'source', align: 'left' },
@@ -153,4 +176,6 @@ onMounted(() => fetchPage(1));
 <style scoped>
 .lead-name { font-weight: 600; color: var(--ink); }
 .lead-sub { font-size: 12px; color: var(--ink-3); }
+.lead-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.lead-cnpj { font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>

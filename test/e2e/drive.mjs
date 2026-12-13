@@ -14,6 +14,7 @@ export async function capture({ app, outDir, viewport = { width: 1440, height: 9
   await installMocks(ctx);
 
   const page = await ctx.newPage();
+  page.setDefaultTimeout(15000); // falha em vez de travar quando um elemento não aparece
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 
@@ -45,13 +46,32 @@ export async function capture({ app, outDir, viewport = { width: 1440, height: 9
   await goto('/tenants/new'); await shot('04-tenant-provisionar');
 
   // 4) Leads de Plataforma
-  await goto('/leads'); await shot('05-leads');
+  await goto('/leads');
+  // CON-19: selos "já é cliente" e "pedido repetido" na lista (falha se não aparecerem).
+  await page.getByTestId('lead-flag-customer').first().waitFor({ timeout: 5000 });
+  await page.getByTestId('lead-flag-repeated').first().waitFor({ timeout: 5000 });
+  await shot('05-leads');
 
   // 5) Detalhe do Lead (triagem + promoção)
-  await goto('/leads/1'); await shot('06-lead-detalhe');
+  await goto('/leads/1');
+  await page.getByTestId('lead-repeated').waitFor({ timeout: 5000 });
+  await shot('06-lead-detalhe');
+
+  // 5b) CON-19: pedido de quem já é cliente (CNPJ alfanumérico formatado)
+  await goto('/leads/2');
+  await page.getByTestId('lead-existing-tenant').waitFor({ timeout: 5000 });
+  const cnpj = await page.getByTestId('lead-cnpj').textContent();
+  if (cnpj?.trim() !== '12.ABC.345/01DE-35') throw new Error(`CNPJ formatado errado: ${cnpj}`);
+  await shot('06b-lead-ja-cliente');
 
   // 6) Promoção lead → Tenant (formulário pré-preenchido)
-  await goto('/tenants/new?lead=1'); await page.waitForTimeout(500); await shot('07-lead-promover');
+  await goto('/tenants/new?lead=1'); await page.waitForTimeout(500);
+  const prefilled = await page.getByTestId('provision-cnpj').inputValue();
+  if (prefilled !== '11.222.333/0001-81') throw new Error(`CNPJ do pedido não veio para a criação: ${prefilled}`);
+  await shot('07-lead-promover');
+  await goto('/tenants/new?lead=2');
+  await page.getByTestId('provision-existing-tenant').waitFor({ timeout: 5000 });
+  await shot('07b-lead-promover-ja-cliente');
 
   // 7) Mobile — lista de Tenants
   await page.setViewportSize({ width: 390, height: 844 });

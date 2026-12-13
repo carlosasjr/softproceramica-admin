@@ -33,6 +33,8 @@ export interface PlatformLead {
   id: number;
   name: string;
   company: string | null;
+  /** CNPJ normalizado (A-Z/0-9, 14 caracteres) — CON-19. */
+  cnpj: string | null;
   email: string;
   phone: string | null;
   city: string | null;
@@ -48,6 +50,10 @@ export interface PlatformLead {
   tenant_id: string | null;
   converted_at: string | null;
   created_at: string;
+  /** Outros pedidos com o mesmo CNPJ (selo "pedido repetido"). */
+  previous_requests_count: number;
+  /** Empresa que já usa este CNPJ (selo "já é cliente"). */
+  existing_tenant: { id: string; slug: string; name: string; plan: string | null } | null;
 }
 
 export interface Plan {
