@@ -22,9 +22,10 @@ export function useFormat() {
     },
     document(value: string | null | undefined): string {
       if (!value) return '—';
-      const v = value.replace(/\D/g, '');
-      if (v.length === 11) return v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-      if (v.length === 14) return v.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+      // CNPJ alfanumérico (Receita, 07/2026): letras são válidas nas 12 primeiras posições — não apagar.
+      const v = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (v.length === 11 && /^\d+$/.test(v)) return v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+      if (v.length === 14) return v.replace(/(\w{2})(\w{3})(\w{3})(\w{4})(\w{2})/, '$1.$2.$3/$4-$5');
       return value;
     },
     phone(value: string | null | undefined): string {
