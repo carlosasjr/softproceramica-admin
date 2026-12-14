@@ -3,6 +3,15 @@
 export type TenantStatus = 'provisioning' | 'trial' | 'active' | 'suspended' | 'failed';
 export type PlatformLeadStatus = 'new' | 'contacted' | 'qualified' | 'converted' | 'discarded';
 export type ProvisioningStatus = 'pending' | 'creating' | 'migrating' | 'seeding' | 'ready' | 'failed';
+/** Aviso do plano (CON-13, SPEC_LIMITES_CONECTA_FREE §5.5): espelha o enum `PlanUsageAlertType` da api. */
+export type PlanUsageAlertType =
+  | 'usage_80'
+  | 'usage_100'
+  | 'reply_locked'
+  | 'migration_notice'
+  | 'migration_reminder'
+  | 'restricted'
+  | 'back_to_normal';
 
 export interface PlanRef {
   slug: string | null;
@@ -82,4 +91,18 @@ export interface ProvisionResult {
   status: string;
   admin_email: string;
   admin_password: string;
+}
+
+/** Aviso do plano registrado no console (CON-13): só números, datas e estado (ADR-002). */
+export interface PlatformPlanAlert {
+  id: number;
+  tenant?: { id: string; name: string; slug: string } | null;
+  type: PlanUsageAlertType;
+  label: string;
+  title: string;
+  body: string;
+  notifies_commercial: boolean;
+  reference: string;
+  data: Record<string, unknown>;
+  created_at: string;
 }

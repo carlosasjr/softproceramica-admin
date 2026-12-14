@@ -43,6 +43,14 @@
             <div v-else class="text-ink-3">Sem run registrado.</div>
           </AppCard>
         </div>
+
+        <!-- Avisos do plano (CON-13): o que a empresa já recebeu sobre uso das conversas e migração. -->
+        <div class="col-12" data-testid="tenant-plan-alerts">
+          <AppCard>
+            <div class="card-label">Avisos do plano</div>
+            <PlanAlertsTable :tenant-id="tenant.id" />
+          </AppCard>
+        </div>
       </div>
     </template>
 
@@ -54,6 +62,7 @@
 import { onMounted, ref } from 'vue';
 import { AppPage, AppPageTitle, AppCard, AppStatus, AppLoading, AppEmptyState } from '@/design-system';
 import { tenantsService } from '@/services/tenants';
+import PlanAlertsTable from '@/components/plan/PlanAlertsTable.vue';
 import type { ProvisioningRun, Tenant } from '@/types/admin';
 import { tenantBadge, runBadge } from '@/utils/adminStatus';
 import { useFormat } from '@/composables/useFormat';

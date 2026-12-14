@@ -52,6 +52,13 @@ export async function capture({ app, outDir, viewport = { width: 1440, height: 9
   }
   await shot('03b-tenant-interna');
 
+  // 2c) CON-13: avisos do plano da empresa no detalhe (só os dela).
+  const tenantAlerts = page.getByTestId('tenant-plan-alerts');
+  await tenantAlerts.getByText('Conversas só para leitura').waitFor({ timeout: 5000 });
+  if (await tenantAlerts.getByText('Aviso de migração').count()) throw new Error('aviso de outra empresa no detalhe');
+  await tenantAlerts.scrollIntoViewIfNeeded();
+  await shot('03c-tenant-avisos-do-plano');
+
   // 3) Provisionar Tenant (formulário)
   await goto('/tenants/new'); await shot('04-tenant-provisionar');
 
@@ -82,6 +89,13 @@ export async function capture({ app, outDir, viewport = { width: 1440, height: 9
   await goto('/tenants/new?lead=2');
   await page.getByTestId('provision-existing-tenant').waitFor({ timeout: 5000 });
   await shot('07b-lead-promover-ja-cliente');
+
+  // 6b) CON-13: avisos do plano de todas as empresas, pelo menu.
+  await page.locator('.admin-nav .nav-item', { hasText: 'Avisos do plano' }).click();
+  await page.waitForURL('**/plan-alerts', { timeout: 5000 });
+  await page.getByTestId('plan-alerts-table').getByText('Aviso de migração').waitFor({ timeout: 5000 });
+  await page.getByTestId('plan-alerts-table').getByText('Revestimentos Beta').waitFor({ timeout: 5000 });
+  await shot('09-avisos-do-plano');
 
   // 7) Mobile — lista de Tenants
   await page.setViewportSize({ width: 390, height: 844 });

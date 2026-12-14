@@ -55,4 +55,6 @@ try {
   process.exitCode = 1;
 } finally {
   server.close();
+  // Um passo que falha deixa o navegador aberto e o processo nunca terminaria (CON-13).
+  process.exit(process.exitCode ?? 0);
 }
