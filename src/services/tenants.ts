@@ -31,6 +31,12 @@ export const tenantsService = {
     return { tenant: data.data, provisioning: data.provisioning ?? null };
   },
 
+  /** Marca ou desmarca a empresa interna (ADR-047). */
+  async setInternal(id: string, isInternal: boolean): Promise<Tenant> {
+    const { data } = await api.patch(`/platform/tenants/${id}`, { is_internal: isInternal });
+    return data.data;
+  },
+
   /** Enfileira o provisionamento (202). A UI acompanha via provisioningStatus(slug). */
   async provision(payload: ProvisionPayload): Promise<ProvisionResult> {
     const { data } = await api.post('/platform/tenants', payload);
