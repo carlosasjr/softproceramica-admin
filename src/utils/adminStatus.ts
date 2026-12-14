@@ -1,5 +1,5 @@
 import type { StatusTone } from '@/design-system/tokens';
-import type { PlanUsageAlertType, PlatformLeadStatus, ProvisioningStatus, TenantStatus } from '@/types/admin';
+import type { PlanState, PlanUsageAlertType, PlatformLeadStatus, ProvisioningStatus, TenantStatus } from '@/types/admin';
 
 interface Badge {
   label: string;
@@ -42,11 +42,19 @@ const PLAN_ALERT: Record<PlanUsageAlertType, StatusTone> = {
   back_to_normal: 'green',
 };
 
+/** Tom do estado do plano (CON-14 §5.4); o rótulo vem da api (`plan_state_label`). */
+const PLAN_STATE: Record<PlanState, StatusTone> = {
+  normal: 'green',
+  migration_notice: 'purple',
+  restricted: 'red',
+};
+
 const FALLBACK: Badge = { label: '—', tone: 'grey' };
 
 export const tenantBadge = (s: string): Badge => TENANT[s as TenantStatus] ?? FALLBACK;
 export const leadBadge = (s: string): Badge => LEAD[s as PlatformLeadStatus] ?? FALLBACK;
 export const runBadge = (s: string): Badge => RUN[s as ProvisioningStatus] ?? FALLBACK;
+export const planStateTone = (s: string | null | undefined): StatusTone => PLAN_STATE[s as PlanState] ?? 'grey';
 export const planAlertTone = (s: string): StatusTone => PLAN_ALERT[s as PlanUsageAlertType] ?? 'grey';
 
 /** Origem do pedido de acesso (CON-19): valores que a API grava → rótulo; os demais aparecem como vieram. */

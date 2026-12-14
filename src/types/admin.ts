@@ -3,6 +3,8 @@
 export type TenantStatus = 'provisioning' | 'trial' | 'active' | 'suspended' | 'failed';
 export type PlatformLeadStatus = 'new' | 'contacted' | 'qualified' | 'converted' | 'discarded';
 export type ProvisioningStatus = 'pending' | 'creating' | 'migrating' | 'seeding' | 'ready' | 'failed';
+/** Estado do plano da empresa (CON-14 §5.4): espelha o enum `PlanState` da api. */
+export type PlanState = 'normal' | 'migration_notice' | 'restricted';
 /** Aviso do plano (CON-13, SPEC_LIMITES_CONECTA_FREE §5.5): espelha o enum `PlanUsageAlertType` da api. */
 export type PlanUsageAlertType =
   | 'usage_80'
@@ -26,6 +28,10 @@ export interface Tenant {
   /** Empresa interna da SoftPro (ADR-047): número de WhatsApp repetido só é aceito entre empresas internas. */
   is_internal: boolean;
   plan?: PlanRef | null;
+  /** Espelho do estado do plano e das conversas do mês (CON-14 §5.4; console no CON-16). */
+  plan_state?: PlanState;
+  plan_state_label?: string;
+  conversation_usage?: { month: string; counted: number } | null;
   created_at: string;
   updated_at?: string;
 }
@@ -104,5 +110,16 @@ export interface PlatformPlanAlert {
   notifies_commercial: boolean;
   reference: string;
   data: Record<string, unknown>;
+  created_at: string;
+}
+
+/** Troca de plano no histórico da empresa (CON-16, SPEC_LIMITES_CONECTA_FREE §3.2). */
+export interface TenantPlanChange {
+  id: number;
+  from_plan: PlanRef | null;
+  to_plan: PlanRef | null;
+  previous_plan_state: PlanState | null;
+  previous_plan_state_label: string | null;
+  operator: { id: number; name: string } | null;
   created_at: string;
 }

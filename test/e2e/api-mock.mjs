@@ -4,7 +4,7 @@
 const operator = { id: 1, name: 'Ana Operadora', email: 'ops@conectaceramica.com.br' };
 
 const tenants = [
-  { id: 't-alfa-0001', name: 'Cerâmica Alfa', slug: 'alfa', status: 'active', is_internal: false, plan: { slug: 'pro', name: 'Pro' }, created_at: '2026-05-12T13:00:00Z', updated_at: '2026-05-12T13:02:00Z' },
+  { id: 't-alfa-0001', name: 'Cerâmica Alfa', slug: 'alfa', status: 'active', is_internal: false, plan: { slug: 'free', name: 'Conecta Free' }, plan_state: 'restricted', plan_state_label: 'Restrito', conversation_usage: { month: '2026-12', counted: 612 }, created_at: '2026-05-12T13:00:00Z', updated_at: '2026-05-12T13:02:00Z' },
   { id: 't-beta-0002', name: 'Revestimentos Beta', slug: 'beta', status: 'active', is_internal: true, plan: { slug: 'trial', name: 'Trial' }, created_at: '2026-06-01T09:30:00Z', updated_at: '2026-06-01T09:31:00Z' },
   { id: 't-gama-0003', name: 'Porcelanato Gama', slug: 'gama', status: 'provisioning', is_internal: false, plan: { slug: 'trial', name: 'Trial' }, created_at: '2026-07-13T11:00:00Z', updated_at: '2026-07-13T11:00:20Z' },
 ];
@@ -20,6 +20,7 @@ const leads = [
 
 const plans = [
   { slug: 'trial', name: 'Trial', description: '14 dias', price_amount: 0, currency: 'BRL', billing_period: 'mensal', highlight: false, display_order: 1 },
+  { slug: 'free', name: 'Conecta Free', description: 'Para começar', price_amount: 0, currency: 'BRL', billing_period: 'mensal', highlight: false, display_order: 0 },
   { slug: 'pro', name: 'Pro', description: 'Operação completa', price_amount: 49000, currency: 'BRL', billing_period: 'mensal', highlight: true, display_order: 2 },
 ];
 
@@ -31,6 +32,11 @@ const planAlerts = [
   { id: 3, tenant: alfa, type: 'usage_100', label: 'Limite de conversas atingido', title: 'Limite de conversas do plano atingido', body: 'A empresa chegou a 500 conversas em dezembro de 2026. Há uma margem até 600; acima disso, as conversas novas ficam só para leitura na central até o mês virar.', notifies_commercial: true, reference: '2026-12', data: { month: '2026-12', counted: 500, limit: 500, tolerance_limit: 600 }, created_at: '2026-12-12T10:00:00Z' },
   { id: 2, tenant: beta, type: 'migration_notice', label: 'Aviso de migração', title: 'Aviso de mudança para o plano Pro', body: 'A empresa passou de 500 conversas em dois meses seguidos. O prazo para mudar para o plano Pro vai até 31/12/2026 às 00:05. Sem a mudança, a partir dessa data as conversas novas acima de 500 no mês ficam só para leitura, sem a margem.', notifies_commercial: true, reference: '2026-12-01T03:05:00Z', data: { deadline: '2026-12-31T03:05:00Z', limit: 500, tolerance_limit: 600 }, created_at: '2026-12-01T03:05:00Z' },
   { id: 1, tenant: alfa, type: 'usage_80', label: '80% das conversas', title: 'Sua empresa usou 80% das conversas do mês', body: 'A empresa chegou a 400 conversas em dezembro de 2026, de 500 do plano. Até 600 tudo funciona normalmente. Acima disso, as conversas novas ficam só para leitura na central até o mês virar.', notifies_commercial: false, reference: '2026-12', data: { month: '2026-12', counted: 400, limit: 500, tolerance_limit: 600 }, created_at: '2026-12-08T09:00:00Z' },
+];
+
+// Histórico de trocas de plano (CON-16): uma troca antiga, de Trial para Conecta Free.
+const planChanges = [
+  { id: 1, from_plan: { slug: 'trial', name: 'Trial' }, to_plan: { slug: 'free', name: 'Conecta Free' }, previous_plan_state: 'normal', previous_plan_state_label: 'Normal', operator: { id: 1, name: 'Ana Operadora' }, created_at: '2026-10-02T13:00:00Z' },
 ];
 
 const json = (route, body, status = 200) =>
@@ -51,6 +57,16 @@ export async function installMocks(ctx) {
     if (path === '/platform/tenants' && method === 'GET') return json(route, paginated(tenants));
     if (path === '/platform/tenants' && method === 'POST') return json(route, { slug: 'nova', status: 'queued', admin_email: 'admin@nova.test', admin_password: 'Ab3-Kf9-Zq2x' }, 202);
     if (/^\/platform\/tenants\/[^/]+\/provisioning$/.test(path)) return json(route, { status: 'active', tenant: tenants[0], run });
+    // CON-16: trocar o plano e histórico de trocas.
+    if (/^\/platform\/tenants\/[^/]+\/plan$/.test(path) && method === 'PATCH') {
+      const body = JSON.parse(req.postData() || '{}');
+      const to = plans.find((p) => p.slug === body.plan_slug);
+      if (!to) return json(route, { message: 'Plano não encontrado.', errors: { plan_slug: ['Plano não encontrado.'] } }, 422);
+      planChanges.unshift({ id: planChanges.length + 1, from_plan: tenants[0].plan, to_plan: { slug: to.slug, name: to.name }, previous_plan_state: tenants[0].plan_state, previous_plan_state_label: tenants[0].plan_state_label, operator: { id: 1, name: operator.name }, created_at: '2026-12-14T15:30:00Z' });
+      tenants[0] = { ...tenants[0], plan: { slug: to.slug, name: to.name }, plan_state: 'normal', plan_state_label: 'Normal' };
+      return json(route, { data: tenants[0] });
+    }
+    if (/^\/platform\/tenants\/[^/]+\/plan-changes$/.test(path)) return json(route, paginated(planChanges));
     if (/^\/platform\/tenants\/[^/]+$/.test(path) && method === 'PATCH') {
       // CON-4 (ADR-047): marca de empresa interna.
       const body = JSON.parse(req.postData() || '{}');
