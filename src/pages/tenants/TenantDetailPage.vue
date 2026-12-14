@@ -18,6 +18,16 @@
             <div class="detail-row"><span>Plano</span><b>{{ tenant.plan?.name ?? '—' }}</b></div>
             <div class="detail-row"><span>ID</span><code class="tenant-id">{{ tenant.id }}</code></div>
             <div class="detail-row"><span>Criado em</span>{{ fmt.dateTime(tenant.created_at) }}</div>
+            <q-separator class="q-my-sm" />
+            <div class="detail-row">
+              <span>Empresa interna</span>
+              <q-toggle :model-value="tenant.is_internal" :disable="savingInternal" color="primary"
+                        data-testid="tenant-internal-toggle" @update:model-value="toggleInternal" />
+            </div>
+            <div class="internal-hint">
+              Empresas da SoftPro (Demo, Homologação). O mesmo número de WhatsApp só pode ficar conectado em duas
+              empresas quando as duas são internas. Vale da próxima conexão em diante.
+            </div>
           </AppCard>
         </div>
 
@@ -56,6 +66,21 @@ const notify = useNotify();
 const tenant = ref<Tenant | null>(null);
 const run = ref<ProvisioningRun | null>(null);
 const loading = ref(true);
+const savingInternal = ref(false);
+
+async function toggleInternal(value: boolean) {
+  if (!tenant.value) return;
+  savingInternal.value = true;
+  try {
+    const updated = await tenantsService.setInternal(tenant.value.id, value);
+    tenant.value = { ...tenant.value, is_internal: updated.is_internal };
+    notify.success(value ? 'Marcada como empresa interna.' : 'Deixou de ser empresa interna.');
+  } catch (e) {
+    notify.error(e);
+  } finally {
+    savingInternal.value = false;
+  }
+}
 
 onMounted(async () => {
   try {
@@ -75,6 +100,7 @@ onMounted(async () => {
 .detail-row span { color: var(--ink-2); }
 .detail-row code { background: var(--surface-3); padding: 2px 8px; border-radius: 6px; }
 .tenant-id { font-size: 11px; }
+.internal-hint { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
 .card-label { font-weight: 600; color: var(--ink); margin-bottom: 8px; }
 .run-error { background: var(--tone-red-bg); color: var(--tone-red-fg); padding: 8px 10px; border-radius: 8px; font-size: 12.5px; margin: 6px 0; }
 </style>

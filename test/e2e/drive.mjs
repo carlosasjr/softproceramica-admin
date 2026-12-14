@@ -37,10 +37,20 @@ export async function capture({ app, outDir, viewport = { width: 1440, height: 9
   await page.click('button[type="submit"]');
   await page.waitForURL('**/tenants', { timeout: 15000 }).catch(() => {});
   await page.waitForLoadState('networkidle').catch(() => {});
+  // CON-4 (ADR-047): a empresa interna aparece marcada na lista (falha se não aparecer).
+  await page.getByTestId('tenant-internal-badge').first().waitFor({ timeout: 5000 });
   await shot('02-tenants');
 
   // 2) Detalhe de Tenant (status + run de provisionamento)
   await goto('/tenants/t-alfa-0001'); await shot('03-tenant-detalhe');
+
+  // 2b) CON-4: o operador marca a empresa como interna.
+  await page.getByTestId('tenant-internal-toggle').click();
+  await page.getByText('Marcada como empresa interna.').waitFor({ timeout: 5000 });
+  if ((await page.getByTestId('tenant-internal-toggle').getAttribute('aria-checked')) !== 'true') {
+    throw new Error('toggle de empresa interna não ficou ligado');
+  }
+  await shot('03b-tenant-interna');
 
   // 3) Provisionar Tenant (formulário)
   await goto('/tenants/new'); await shot('04-tenant-provisionar');

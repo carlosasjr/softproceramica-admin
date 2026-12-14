@@ -4,9 +4,9 @@
 const operator = { id: 1, name: 'Ana Operadora', email: 'ops@conectaceramica.com.br' };
 
 const tenants = [
-  { id: 't-alfa-0001', name: 'Cerâmica Alfa', slug: 'alfa', status: 'active', plan: { slug: 'pro', name: 'Pro' }, created_at: '2026-05-12T13:00:00Z', updated_at: '2026-05-12T13:02:00Z' },
-  { id: 't-beta-0002', name: 'Revestimentos Beta', slug: 'beta', status: 'active', plan: { slug: 'trial', name: 'Trial' }, created_at: '2026-06-01T09:30:00Z', updated_at: '2026-06-01T09:31:00Z' },
-  { id: 't-gama-0003', name: 'Porcelanato Gama', slug: 'gama', status: 'provisioning', plan: { slug: 'trial', name: 'Trial' }, created_at: '2026-07-13T11:00:00Z', updated_at: '2026-07-13T11:00:20Z' },
+  { id: 't-alfa-0001', name: 'Cerâmica Alfa', slug: 'alfa', status: 'active', is_internal: false, plan: { slug: 'pro', name: 'Pro' }, created_at: '2026-05-12T13:00:00Z', updated_at: '2026-05-12T13:02:00Z' },
+  { id: 't-beta-0002', name: 'Revestimentos Beta', slug: 'beta', status: 'active', is_internal: true, plan: { slug: 'trial', name: 'Trial' }, created_at: '2026-06-01T09:30:00Z', updated_at: '2026-06-01T09:31:00Z' },
+  { id: 't-gama-0003', name: 'Porcelanato Gama', slug: 'gama', status: 'provisioning', is_internal: false, plan: { slug: 'trial', name: 'Trial' }, created_at: '2026-07-13T11:00:00Z', updated_at: '2026-07-13T11:00:20Z' },
 ];
 
 const run = { id: 9, tenant_id: 't-alfa-0001', status: 'ready', step: 'done', error: null, created_at: '2026-05-12T13:00:00Z', updated_at: '2026-05-12T13:02:00Z' };
@@ -41,6 +41,12 @@ export async function installMocks(ctx) {
     if (path === '/platform/tenants' && method === 'GET') return json(route, paginated(tenants));
     if (path === '/platform/tenants' && method === 'POST') return json(route, { slug: 'nova', status: 'queued', admin_email: 'admin@nova.test', admin_password: 'Ab3-Kf9-Zq2x' }, 202);
     if (/^\/platform\/tenants\/[^/]+\/provisioning$/.test(path)) return json(route, { status: 'active', tenant: tenants[0], run });
+    if (/^\/platform\/tenants\/[^/]+$/.test(path) && method === 'PATCH') {
+      // CON-4 (ADR-047): marca de empresa interna.
+      const body = JSON.parse(req.postData() || '{}');
+      tenants[0] = { ...tenants[0], is_internal: body.is_internal };
+      return json(route, { data: tenants[0] });
+    }
     if (/^\/platform\/tenants\/[^/]+$/.test(path)) return json(route, { data: tenants[0], provisioning: run });
 
     if (path === '/platform/leads' && method === 'GET') return json(route, paginated(leads));

@@ -49,7 +49,11 @@
       >
         <template #body-cell-name="props">
           <q-td :props="props">
-            <div class="tenant-name">{{ props.row.name }}</div>
+            <div class="tenant-name">
+              {{ props.row.name }}
+              <AppStatus v-if="props.row.is_internal" label="Interna" tone="blue" hide-dot class="q-ml-xs"
+                         data-testid="tenant-internal-badge" />
+            </div>
             <div class="tenant-slug">{{ props.row.slug }}.conectaceramica.com.br</div>
           </q-td>
         </template>

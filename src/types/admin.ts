@@ -14,6 +14,8 @@ export interface Tenant {
   name: string;
   slug: string;
   status: TenantStatus;
+  /** Empresa interna da SoftPro (ADR-047): número de WhatsApp repetido só é aceito entre empresas internas. */
+  is_internal: boolean;
   plan?: PlanRef | null;
   created_at: string;
   updated_at?: string;
