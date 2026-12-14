@@ -1,6 +1,6 @@
 import { api } from './http';
 import type { Paginated } from '@/types/models';
-import type { ProvisioningRun, ProvisioningStatusResponse, ProvisionResult, Tenant } from '@/types/admin';
+import type { ProvisioningRun, ProvisioningStatusResponse, ProvisionResult, Tenant, TenantPlanChange } from '@/types/admin';
 
 export interface TenantListParams {
   status?: string;
@@ -35,6 +35,18 @@ export const tenantsService = {
   async setInternal(id: string, isInternal: boolean): Promise<Tenant> {
     const { data } = await api.patch(`/platform/tenants/${id}`, { is_internal: isInternal });
     return data.data;
+  },
+
+  /** Troca o plano da empresa (CON-16): vale na hora e encerra o modo restrito. */
+  async changePlan(id: string, planSlug: string): Promise<Tenant> {
+    const { data } = await api.patch(`/platform/tenants/${id}/plan`, { plan_slug: planSlug });
+    return data.data;
+  },
+
+  /** Histórico de trocas de plano da empresa (CON-16), mais recentes primeiro. */
+  async planChanges(id: string, page = 1): Promise<Paginated<TenantPlanChange>> {
+    const { data } = await api.get(`/platform/tenants/${id}/plan-changes`, { params: { page } });
+    return data;
   },
 
   /** Enfileira o provisionamento (202). A UI acompanha via provisioningStatus(slug). */

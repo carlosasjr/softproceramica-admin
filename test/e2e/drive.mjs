@@ -59,6 +59,21 @@ export async function capture({ app, outDir, viewport = { width: 1440, height: 9
   await tenantAlerts.scrollIntoViewIfNeeded();
   await shot('03c-tenant-avisos-do-plano');
 
+  // 2d) CON-16: trocar o plano (Free restrito → Pro). Vale na hora: estado Normal e a troca no histórico.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  if ((await page.getByTestId('tenant-plan-state').textContent())?.trim() !== 'Restrito') throw new Error('estado inicial não é Restrito');
+  await page.getByTestId('tenant-change-plan').click();
+  await page.getByTestId('change-plan-select').click();
+  await page.getByRole('option', { name: 'Pro', exact: true }).click();
+  await shot('03d-trocar-plano-dialogo');
+  await page.getByTestId('change-plan-confirm').click();
+  await page.getByText('Plano trocado para Pro.').waitFor({ timeout: 5000 });
+  if ((await page.getByTestId('tenant-plan-name').textContent())?.trim() !== 'Pro') throw new Error('plano não mudou na tela');
+  if ((await page.getByTestId('tenant-plan-state').textContent())?.trim() !== 'Normal') throw new Error('estado não voltou a Normal');
+  await page.getByTestId('plan-changes-table').getByText('Restrito').waitFor({ timeout: 5000 });
+  await page.getByTestId('tenant-plan-changes').scrollIntoViewIfNeeded();
+  await shot('03e-plano-trocado-historico');
+
   // 3) Provisionar Tenant (formulário)
   await goto('/tenants/new'); await shot('04-tenant-provisionar');
 
