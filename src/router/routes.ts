@@ -18,6 +18,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'tenants/:id', name: 'tenant', component: () => import('@/pages/tenants/TenantDetailPage.vue'), props: true },
       { path: 'leads', name: 'leads', component: () => import('@/pages/leads/LeadsListPage.vue') },
       { path: 'leads/:id', name: 'lead', component: () => import('@/pages/leads/LeadDetailPage.vue'), props: true },
+      { path: 'plan-alerts', name: 'plan-alerts', component: () => import('@/pages/plan-alerts/PlanAlertsListPage.vue') },
     ],
   },
 

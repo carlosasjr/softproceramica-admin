@@ -81,6 +81,7 @@ const drawer = ref(false);
 const nav = [
   { name: 'tenants', label: 'Tenants', icon: 'sym_o_domain' },
   { name: 'leads', label: 'Leads', icon: 'sym_o_contact_mail' },
+  { name: 'plan-alerts', label: 'Avisos do plano', icon: 'sym_o_data_usage' },
 ];
 
 const titles: Record<string, string> = {
@@ -89,6 +90,7 @@ const titles: Record<string, string> = {
   tenant: 'Detalhe do Tenant',
   leads: 'Leads de Plataforma',
   lead: 'Detalhe do Lead',
+  'plan-alerts': 'Avisos do plano',
 };
 
 const currentTitle = computed(() => titles[String(route.name)] ?? 'Console');

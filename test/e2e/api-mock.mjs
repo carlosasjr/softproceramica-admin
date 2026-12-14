@@ -23,6 +23,16 @@ const plans = [
   { slug: 'pro', name: 'Pro', description: 'Operação completa', price_amount: 49000, currency: 'BRL', billing_period: 'mensal', highlight: true, display_order: 2 },
 ];
 
+// Avisos do plano (CON-13): só números, datas e estado (ADR-002).
+const alfa = { id: 't-alfa-0001', name: 'Cerâmica Alfa', slug: 'alfa' };
+const beta = { id: 't-beta-0002', name: 'Revestimentos Beta', slug: 'beta' };
+const planAlerts = [
+  { id: 4, tenant: alfa, type: 'reply_locked', label: 'Conversas só para leitura', title: 'Conversas novas só para leitura até o mês virar', body: 'O limite de conversas de dezembro de 2026 foi atingido. As conversas novas continuam chegando e ficam visíveis, mas só para leitura na central até o mês virar. Responda pelo WhatsApp do celular ou fale com a SoftPro para mudar de plano.', notifies_commercial: false, reference: '2026-12', data: { month: '2026-12', counted: 601, limit: 500, tolerance_limit: 600 }, created_at: '2026-12-14T15:10:00Z' },
+  { id: 3, tenant: alfa, type: 'usage_100', label: 'Limite de conversas atingido', title: 'Limite de conversas do plano atingido', body: 'A empresa chegou a 500 conversas em dezembro de 2026. Há uma margem até 600; acima disso, as conversas novas ficam só para leitura na central até o mês virar.', notifies_commercial: true, reference: '2026-12', data: { month: '2026-12', counted: 500, limit: 500, tolerance_limit: 600 }, created_at: '2026-12-12T10:00:00Z' },
+  { id: 2, tenant: beta, type: 'migration_notice', label: 'Aviso de migração', title: 'Aviso de mudança para o plano Pro', body: 'A empresa passou de 500 conversas em dois meses seguidos. O prazo para mudar para o plano Pro vai até 31/12/2026 às 00:05. Sem a mudança, a partir dessa data as conversas novas acima de 500 no mês ficam só para leitura, sem a margem.', notifies_commercial: true, reference: '2026-12-01T03:05:00Z', data: { deadline: '2026-12-31T03:05:00Z', limit: 500, tolerance_limit: 600 }, created_at: '2026-12-01T03:05:00Z' },
+  { id: 1, tenant: alfa, type: 'usage_80', label: '80% das conversas', title: 'Sua empresa usou 80% das conversas do mês', body: 'A empresa chegou a 400 conversas em dezembro de 2026, de 500 do plano. Até 600 tudo funciona normalmente. Acima disso, as conversas novas ficam só para leitura na central até o mês virar.', notifies_commercial: false, reference: '2026-12', data: { month: '2026-12', counted: 400, limit: 500, tolerance_limit: 600 }, created_at: '2026-12-08T09:00:00Z' },
+];
+
 const json = (route, body, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
@@ -61,6 +71,11 @@ export async function installMocks(ctx) {
     }
 
     if (path === '/platform/plans') return json(route, { data: plans });
+
+    if (path === '/platform/plan-alerts' && method === 'GET') {
+      const tenantId = new URL(req.url()).searchParams.get('tenant_id');
+      return json(route, paginated(tenantId ? planAlerts.filter((a) => a.tenant.id === tenantId) : planAlerts));
+    }
 
     return json(route, { message: 'mock: rota não mapeada' }, 404);
   });

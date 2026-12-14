@@ -1,5 +1,5 @@
 import type { StatusTone } from '@/design-system/tokens';
-import type { PlatformLeadStatus, ProvisioningStatus, TenantStatus } from '@/types/admin';
+import type { PlanUsageAlertType, PlatformLeadStatus, ProvisioningStatus, TenantStatus } from '@/types/admin';
 
 interface Badge {
   label: string;
@@ -31,11 +31,23 @@ const RUN: Record<ProvisioningStatus, Badge> = {
   failed: { label: 'Falhou', tone: 'red' },
 };
 
+/** Tom do aviso do plano (CON-13); o rótulo vem da api (`label`). */
+const PLAN_ALERT: Record<PlanUsageAlertType, StatusTone> = {
+  usage_80: 'amber',
+  usage_100: 'red',
+  reply_locked: 'red',
+  migration_notice: 'purple',
+  migration_reminder: 'purple',
+  restricted: 'red',
+  back_to_normal: 'green',
+};
+
 const FALLBACK: Badge = { label: '—', tone: 'grey' };
 
 export const tenantBadge = (s: string): Badge => TENANT[s as TenantStatus] ?? FALLBACK;
 export const leadBadge = (s: string): Badge => LEAD[s as PlatformLeadStatus] ?? FALLBACK;
 export const runBadge = (s: string): Badge => RUN[s as ProvisioningStatus] ?? FALLBACK;
+export const planAlertTone = (s: string): StatusTone => PLAN_ALERT[s as PlanUsageAlertType] ?? 'grey';
 
 /** Origem do pedido de acesso (CON-19): valores que a API grava → rótulo; os demais aparecem como vieram. */
 const LEAD_SOURCE: Record<string, string> = {
