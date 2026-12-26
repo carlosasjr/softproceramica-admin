@@ -32,6 +32,36 @@ export async function capture({ app, outDir, viewport = { width: 1440, height: 9
   await goto('/login');
   await page.waitForSelector('input[type="email"]', { timeout: 20000 });
   await shot('01-login');
+
+  // 1b) "Esqueci minha senha" (SPEC_SENHA_CONSOLE): pedir o link, criar a senha e link que não vale mais.
+  await page.fill('input[type="email"]', 'ops@conectaceramica.com.br');
+  await page.locator('[data-test="forgot-link"]').click();
+  await page.waitForURL('**/forgot-password');
+  if ((await page.inputValue('input[type="email"]')) !== 'ops@conectaceramica.com.br') throw new Error('o e-mail digitado não foi levado');
+  await shot('01b-esqueci-minha-senha');
+  await page.click('button[type="submit"]');
+  await page.locator('[data-test="forgot-sent"]').waitFor();
+  await shot('01c-link-pedido');
+  const newPassword = async (code) => {
+    await page.goto('about:blank');
+    await goto('/new-password#' + code);
+    await page.fill('input[name="password"]', 'senha-de-teste');
+    await page.fill('input[name="confirmation"]', 'senha-de-teste');
+    if (page.url().includes('#')) throw new Error('o código continua no endereço');
+  };
+  await newPassword('vencido');
+  await shot('01d-criar-senha-nova');
+  await page.click('button[type="submit"]');
+  await page.locator('[data-test="password-invalid"]').waitFor();
+  // A recusa é esperada: o aviso do navegador sobre o 422 não conta como erro.
+  errors.splice(0, errors.length, ...errors.filter((e) => !e.includes('status of 422')));
+  await shot('01e-link-nao-vale-mais');
+  await newPassword('valido');
+  await page.click('button[type="submit"]');
+  await page.locator('[data-test="password-done"]').waitFor();
+  await shot('01f-senha-trocada');
+  await goto('/login');
+  await page.waitForSelector('input[type="email"]');
   await page.fill('input[type="email"]', 'ops@conectaceramica.com.br');
   await page.fill('input[type="password"]', 'secret123');
   await page.click('button[type="submit"]');

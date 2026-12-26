@@ -17,7 +17,9 @@ export default defineBoot(({ router, store }) => {
           Notify.create({ type: 'warning', message: 'Sessão expirada. Entre novamente.' });
         }
         const current = router.currentRoute.value;
-        if (current.name !== 'login') {
+        // Só sai de tela que exige sessão. Ao abrir o Console ainda não há tela, e quem decide é o guard: senão, um token vencido
+        // tirava o operador do link de senha nova.
+        if (current.matched.some((r) => r.meta.requiresAuth)) {
           void router.replace({ name: 'login', query: { redirect: current.fullPath } });
         }
       } else if (!error.response) {
