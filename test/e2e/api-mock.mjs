@@ -50,6 +50,7 @@ export async function installMocks(ctx) {
     const method = req.method();
     const path = new URL(req.url()).pathname.replace(/^.*\/api\//, '/');
 
+    if (path === '/platform/auth/config') return json(route, { data: { captcha_site_key: null } });
     if (path === '/platform/auth/login' && method === 'POST') return json(route, { token: 'e2e-mock-token', user: operator });
     if (path === '/platform/auth/logout') return json(route, { ok: true });
     if (path === '/platform/me') return json(route, { user: operator });

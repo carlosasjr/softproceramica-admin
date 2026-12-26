@@ -41,6 +41,8 @@
           </template>
         </q-input>
 
+        <LoginCaptcha ref="captcha" />
+
         <q-btn
           type="submit"
           label="Entrar"
@@ -67,6 +69,7 @@
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppBrand from '@/components/AppBrand.vue';
+import LoginCaptcha from '@/components/LoginCaptcha.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useNotify } from '@/composables/useNotify';
 
@@ -79,15 +82,18 @@ const email = ref('');
 const password = ref('');
 const showPass = ref(false);
 const loading = ref(false);
+const captcha = ref<InstanceType<typeof LoginCaptcha> | null>(null);
 
 async function submit() {
   loading.value = true;
   try {
-    await auth.login(email.value, password.value);
+    const captchaToken = await captcha.value?.solve();
+    await auth.login(email.value, password.value, captchaToken);
     notify.success(`Olá, ${auth.user?.name?.split(' ')[0] ?? ''}! 👋`);
     const redirect = (route.query.redirect as string) || undefined;
     void router.replace(redirect ?? { name: 'tenants' });
   } catch (e) {
+    captcha.value?.reset(); // o token do CAPTCHA vale para um envio só
     notify.error(e, 'Não foi possível entrar. Verifique suas credenciais.');
   } finally {
     loading.value = false;
