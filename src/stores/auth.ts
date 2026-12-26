@@ -52,8 +52,8 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    async login(email: string, password: string) {
-      const { data } = await api.post('/platform/auth/login', { email, password });
+    async login(email: string, password: string, captchaToken?: string) {
+      const { data } = await api.post('/platform/auth/login', { email, password, captcha_token: captchaToken });
       this.setToken(data.token);
       this.user = data.user;
     },
