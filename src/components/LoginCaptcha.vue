@@ -7,8 +7,11 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { captchaService } from '@/services/captcha';
 import { loadTurnstile, type TurnstileApi } from '@/utils/turnstile';
 
+/** A tela que pede o CAPTCHA: a API recusa o desafio resolvido em outra. */
+const props = defineProps<{ action: 'console-login' | 'console-password-forgot' | 'console-password-reset' }>();
+
 /**
- * CAPTCHA do login do Console (SPEC_CAPTCHA_LOGIN, CON-34). A API diz se há CAPTCHA; sem a chave, nada aparece. Se o script da
+ * CAPTCHA das telas públicas do Console (SPEC_CAPTCHA_LOGIN, CON-34; SPEC_SENHA_CONSOLE). A API diz se há CAPTCHA; sem a chave, nada aparece. Se o script da
  * Cloudflare não carregar, o envio vai sem o token e quem decide é a API.
  */
 
@@ -67,7 +70,7 @@ onMounted(async () => {
     widget =
       api.render(box.value, {
         sitekey: siteKey.value,
-        action: 'console-login',
+        action: props.action,
         theme: 'light',
         size: 'flexible',
         language: 'pt-br',

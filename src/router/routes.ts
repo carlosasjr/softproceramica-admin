@@ -7,6 +7,18 @@ const routes: RouteRecordRaw[] = [
     children: [{ path: '', name: 'login', component: () => import('@/pages/auth/LoginPage.vue') }],
   },
 
+  // "Esqueci minha senha" (SPEC_SENHA_CONSOLE): públicas. O código do link vem depois do `#`.
+  {
+    path: '/forgot-password',
+    component: () => import('@/layouts/AuthLayout.vue'),
+    children: [{ path: '', name: 'forgot-password', component: () => import('@/pages/auth/ForgotPasswordPage.vue') }],
+  },
+  {
+    path: '/new-password',
+    component: () => import('@/layouts/AuthLayout.vue'),
+    children: [{ path: '', name: 'new-password', component: () => import('@/pages/auth/NewPasswordPage.vue') }],
+  },
+
   {
     path: '/',
     component: () => import('@/layouts/MainLayout.vue'),

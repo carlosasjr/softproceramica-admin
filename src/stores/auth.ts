@@ -10,6 +10,8 @@ interface AuthState {
   token: string | null;
   user: AuthUser | null;
   ready: boolean;
+  /** O e-mail digitado na entrada, levado para "Esqueci minha senha" sem passar pelo endereço. */
+  entryEmail: string;
 }
 
 export const useAuthStore = defineStore('auth', {
@@ -17,6 +19,7 @@ export const useAuthStore = defineStore('auth', {
     token: localStorage.getItem(TOKEN_KEY),
     user: null,
     ready: false,
+    entryEmail: '',
   }),
 
   getters: {
@@ -63,14 +66,19 @@ export const useAuthStore = defineStore('auth', {
       this.user = data.user;
     },
 
+    /** Esquece a sessão deste navegador, sem avisar a API. */
+    clear() {
+      this.setToken(null);
+      this.user = null;
+    },
+
     async logout() {
       try {
         await api.post('/platform/auth/logout');
       } catch {
         /* ignora — vamos limpar localmente de qualquer forma */
       }
-      this.setToken(null);
-      this.user = null;
+      this.clear();
     },
   },
 });

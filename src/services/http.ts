@@ -13,6 +13,12 @@ export function setAuthToken(token: string | null): void {
   else delete api.defaults.headers.common.Authorization;
 }
 
+/** A API recusou este campo? */
+export function hasFieldError(error: unknown, field: string): boolean {
+  const e = error as { response?: { data?: { errors?: Record<string, string[]> } } };
+  return !!e?.response?.data?.errors?.[field];
+}
+
 /** Mensagem amigável a partir de um erro do axios (primeiro erro de validação → message → fallback). */
 export function apiErrorMessage(error: unknown, fallback = 'Algo deu errado. Tente novamente.'): string {
   const e = error as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } };

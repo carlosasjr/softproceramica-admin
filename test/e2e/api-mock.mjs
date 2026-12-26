@@ -52,6 +52,12 @@ export async function installMocks(ctx) {
 
     if (path === '/platform/auth/config') return json(route, { data: { captcha_site_key: null } });
     if (path === '/platform/auth/login' && method === 'POST') return json(route, { token: 'e2e-mock-token', user: operator });
+    // "Esqueci minha senha" (SPEC_SENHA_CONSOLE): só o código `valido` serve.
+    if (path === '/platform/auth/password/forgot' && method === 'POST') return json(route, { data: { status: 'accepted' } }, 202);
+    if (path === '/platform/auth/password/reset' && method === 'POST') {
+      const valid = JSON.parse(req.postData() || '{}').token === 'valido';
+      return valid ? route.fulfill({ status: 204 }) : json(route, { message: 'Este link não vale mais. Peça outro.', errors: { token: ['Este link não vale mais. Peça outro.'] } }, 422);
+    }
     if (path === '/platform/auth/logout') return json(route, { ok: true });
     if (path === '/platform/me') return json(route, { user: operator });
 
